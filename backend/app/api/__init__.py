@@ -18,3 +18,5 @@ api_router.include_router(chat_router, prefix="/chat", tags=["chat"])
 api_router.include_router(memory_router, prefix="/memory", tags=["memory"])
 api_router.include_router(tasks_router, prefix="/tasks", tags=["tasks"])
 api_router.include_router(settings_router, prefix="/settings", tags=["settings"])
+from .rag import router as rag_router
+api_router.include_router(rag_router, prefix="/rag", tags=["rag"])

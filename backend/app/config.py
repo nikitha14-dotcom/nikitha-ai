@@ -16,7 +16,7 @@ RESUMES_DIR.mkdir(exist_ok=True)
 class Settings(BaseSettings):
     PROJECT_NAME: str = "NIKITHA.AI"
     VERSION: str = "1.0.0"
-    API_V1_STR: str = "/api"
+    API_V1_STR: str = "/api/v1"
     
     # Security
     SECRET_KEY: str = os.getenv("SECRET_KEY", "nikitha_ai_super_secret_jwt_key_2026_change_in_production")
@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     
     # AI Providers
     OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
+    GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
     ANTHROPIC_API_KEY: str = os.getenv("ANTHROPIC_API_KEY", "")
     DEFAULT_PROVIDER: str = os.getenv("DEFAULT_PROVIDER", "auto")  # auto, openai, anthropic, fallback
     DEFAULT_MODEL: str = os.getenv("DEFAULT_MODEL", "gpt-4o-mini")

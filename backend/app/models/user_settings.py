@@ -1,9 +1,7 @@
-// backend/app/models/user_settings.py
 """Simple per‑user settings table.
 Stores a JSON blob of arbitrary key/value pairs for each user.
 """
 
-import json
 from sqlalchemy import Column, Integer, ForeignKey, JSON
 from sqlalchemy.orm import relationship
 from backend.app.database import Base

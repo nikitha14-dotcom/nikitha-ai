@@ -43,6 +43,7 @@ async def create_memory(item: MemoryCreate, db: AsyncSession = Depends(get_db), 
         value=item.value,
         confidence=item.confidence,
         source=item.source,
+        user_id=user.id,
     )
     db.add(mem)
     await db.commit()

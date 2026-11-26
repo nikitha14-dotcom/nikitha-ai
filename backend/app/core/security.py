@@ -1,3 +1,4 @@
+import os
 import datetime
 from typing import Optional
 from jose import JWTError, jwt
@@ -10,7 +11,7 @@ from sqlalchemy import select
 from backend.app.config import settings
 from backend.app.database import get_db
 
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+pwd_context = CryptContext(schemes=["sha256_crypt"], deprecated="auto")
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl=f"{settings.API_V1_STR}/auth/login", auto_error=False)
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
@@ -23,6 +24,10 @@ def get_password_hash(password: str) -> str:
     return pwd_context.hash(password)
 
 def create_access_token(data: dict, expires_delta: Optional[datetime.timedelta] = None) -> str:
+    # In production, a secure non-default SECRET_KEY should be set via environment variable.
+    placeholder = "nikitha_ai_super_secret_jwt_key_2026_change_in_production"
+    if os.getenv("ENVIRONMENT") == "production" and settings.SECRET_KEY == placeholder:
+        raise HTTPException(status_code=500, detail="SECRET_KEY not configured for production")
     to_encode = data.copy()
     if expires_delta:
         expire = datetime.datetime.utcnow() + expires_delta
@@ -49,3 +54,16 @@ async def get_current_user_optional(
         return None
     result = await db.execute(select(User).where(User.username == username))
     return result.scalars().first()
+
+async def get_current_user(
+    token: Optional[str] = Depends(oauth2_scheme),
+    db: AsyncSession = Depends(get_db)
+):
+    user = await get_current_user_optional(token, db)
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Not authenticated",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return user

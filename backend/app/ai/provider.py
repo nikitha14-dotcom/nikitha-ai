@@ -1,4 +1,7 @@
-import os
+import asyncio
+from backend.app.models.memory import Memory
+from sqlalchemy import select
+
 import json
 from typing import Optional, List, Dict, Any, Tuple
 from backend.app.config import settings
@@ -8,6 +11,7 @@ class AIProviderService:
     def __init__(self):
         self.openai_key = settings.OPENAI_API_KEY
         self.anthropic_key = settings.ANTHROPIC_API_KEY
+        self.gemini_key = settings.GEMINI_API_KEY
 
     def get_available_providers(self) -> Dict[str, Any]:
         return {
@@ -21,11 +25,11 @@ class AIProviderService:
                 "models": ["claude-3-5-sonnet-20241022", "claude-3-opus-20240229", "claude-3-haiku-20240307"],
                 "default_model": "claude-3-5-sonnet-20241022"
             },
-            "local_engine": {
-                "available": True,
-                "models": ["nikitha-neural-v1", "nikitha-offline-core"],
-                "default_model": "nikitha-neural-v1"
-            }
+            "gemini": {
+                "available": bool(self.gemini_key and len(self.gemini_key) > 10),
+                "models": ["gemini-1.5-pro", "gemini-1.5-flash"],
+                "default_model": "gemini-1.5-flash"
+            },
         }
 
     async def generate_response(
@@ -51,6 +55,8 @@ class AIProviderService:
                 provider = "openai"
             elif self.anthropic_key and len(self.anthropic_key) > 10:
                 provider = "anthropic"
+            elif self.gemini_key and len(self.gemini_key) > 10:
+                provider = "gemini"
             else:
                 provider = "local_engine"
 
@@ -125,6 +131,53 @@ class AIProviderService:
                     "local_engine"
                 )
 
+        # 3. Try Gemini
+        if provider == "gemini":
+            if not self.gemini_key:
+                return (
+                    "⚠️ **Gemini API Key Missing**\n\n"
+                    "To use Gemini models, please provide your `GEMINI_API_KEY` in the **Settings** panel "
+                    "or in your `.env` file.\n\n"
+                    "In the meantime, NIKITHA.AI is operating in **Neural Offline Mode**.",
+                    "nikitha-neural-v1",
+                    "local_engine"
+                )
+            try:
+                from google import genai
+            except Exception as e:
+                return (
+                    f"⚠️ **Gemini SDK Import Error**: {str(e)}\n\n"
+                    "Falling back to NIKITHA.AI Neural Engine.",
+                    "nikitha-neural-v1",
+                    "local_engine"
+                )
+            try:
+                # New google-genai SDK usage
+                client = genai.Client(api_key=self.gemini_key)
+                model_name = model or "gemini-1.5-flash"
+                # Build contents list with system instruction and recent messages
+                contents = [
+                    {"role": "system", "parts": [{"text": system_instruction}]},
+                ]
+                for m in messages[-10:]:
+                    contents.append({
+                        "role": m["role"],
+                        "parts": [{"text": m["content"]}]
+                    })
+                response = client.models.generate_content(
+                    model=model_name,
+                    contents=contents,
+                )
+                # Extract reply text (compatible with possible response shapes)
+                reply = getattr(response, "text", "")
+                return reply, model_name, "gemini"
+            except Exception as e:
+                return (
+                    f"⚠️ **Gemini API Error**: {str(e)}\n\n"
+                    "Falling back to NIKITHA.AI Neural Engine.",
+                    "nikitha-neural-v1",
+                    "local_engine"
+                )
         # 3. Intelligent Local Fallback Engine
         return self._generate_local_neural_response(messages, agent_name, context_memories)
 

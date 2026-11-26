@@ -1,5 +1,6 @@
 import datetime
-from sqlalchemy import Column, Integer, String, Text, DateTime, Float
+from sqlalchemy import Column, Integer, String, Text, DateTime, Float, ForeignKey
+from sqlalchemy.orm import relationship
 from backend.app.database import Base
 
 class Memory(Base):
@@ -13,3 +14,6 @@ class Memory(Base):
     source = Column(String, default="conversation")
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
+    user_id = Column(Integer, ForeignKey('users.id'), nullable=False)
+    user = relationship('User', back_populates='memories')
+
